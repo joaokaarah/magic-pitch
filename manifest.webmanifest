@@ -1,8 +1,8 @@
 {
  "name": "Magic Pitch",
  "short_name": "Magic Pitch",
- "description": "Calculadora de pitch e BPM para CDJ e XDJ",
- "lang": "pt-BR",
+ "description": "Pitch and BPM calculator for CDJ and XDJ",
+ "lang": "en",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<meta name="claude:search" content="Magic Pitch é uma calculadora de pitch para CDJ e XDJ em estilo industrial minimalista: fundo cinza-claro, logo de pontos com agulha vermelha, resultado em números grandes com os decimais em vermelho e cinza, réguas de fader com agulha vermelha e seletores giratórios para escolher o BPM. No modo Mágico acha o BPM em que duas músicas caem no mesmo passo do fader; no modo Seguir dá a porcentagem exata para a próxima faixa. Também chamada de calculadora de BPM ou de beatmatching.">
+<meta name="claude:search" content="Magic Pitch is a pitch calculator for CDJ and XDJ players in a minimal industrial style: light gray background, dot logo with a red needle, big result numbers with red and gray decimals, fader rulers with a red needle and scroll wheels to pick the BPM. Magic mode finds the BPM where two tracks land on the same fader step; Follow mode gives the exact % for the next track. Also known as a BPM or beatmatching calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -82,6 +82,10 @@ button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 .nx{display:inline-flex;align-items:center;gap:10px;margin-top:12px;height:40px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600}
 .nx:active{transform:scale(.97)}
 .hint{font-size:13px;color:var(--mu);margin:0}
+span.rg{background:none;color:var(--red);padding:0;margin-left:10px;font-size:19px;font-weight:800;letter-spacing:-.02em;vertical-align:-1px}span.rg::before{content:"TEMPO ";font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--mu);vertical-align:2px}
+.am{margin-left:8px;padding:2px 8px;border:1.5px solid var(--ln);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);vertical-align:3px}.am:active{transform:scale(.95)}
+.v.lk{border-bottom:2px dotted var(--red);line-height:1.15;padding-bottom:1px}.v.lk:active{transform:scale(.96)}
+.rg{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;letter-spacing:-.01em;vertical-align:1px;font-variant-numeric:tabular-nums}
 </style>
 <section id="rls"></section>
 
@@ -105,6 +109,7 @@ button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 .pu{position:absolute;right:6px;top:6px;display:flex;border:1.5px solid var(--ln);border-radius:999px;padding:2px;font-size:12px;font-weight:600;z-index:2}
 .pu button{padding:4px 10px;border-radius:999px;color:var(--mu)}
 .pu button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pu.l{left:6px;right:auto}.pu.l button{padding:4px 8px}
 </style>
 <section class="pks">
   <div class="fs" id="fs"></div>
@@ -137,35 +142,39 @@ button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 .tb tr.pk2 td{color:var(--red);font-weight:600}
 </style>
 <nav class="bar">
-  <div class="pill" role="group" aria-label="Modo"><button id="mMag" aria-pressed="true">Mágico</button><button id="mSeg" aria-pressed="false">Seguir</button></div>
-  <button class="rb" id="hand" aria-label="Próxima música: passar para o Deck 1"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 4.5v11l8-5.5z"/><rect x="13.5" y="4.5" width="2.5" height="11" rx="1"/></svg></button>
-  <button class="rb" id="more" aria-label="Mais opções"><svg viewBox="0 0 20 20" fill="currentColor"><circle cx="6" cy="6" r="2.2"/><circle cx="14" cy="6" r="2.2"/><circle cx="6" cy="14" r="2.2"/><circle cx="14" cy="14" r="2.2"/></svg></button>
+  <div class="pill" role="group" aria-label="Mode"><button id="mMag" aria-pressed="true">Magic</button><button id="mSeg" aria-pressed="false">Follow</button></div>
+  <button class="rb" id="hand" aria-label="Next track: move to Deck 1"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 4.5v11l8-5.5z"/><rect x="13.5" y="4.5" width="2.5" height="11" rx="1"/></svg></button>
+  <button class="rb" id="more" aria-label="More options"><svg viewBox="0 0 20 20" fill="currentColor"><circle cx="6" cy="6" r="2.2"/><circle cx="14" cy="6" r="2.2"/><circle cx="6" cy="14" r="2.2"/><circle cx="14" cy="14" r="2.2"/></svg></button>
 </nav>
 <div class="scrim" id="scrim"></div>
-<div class="sh" id="sh" role="dialog" aria-label="Opções"><div class="gr"></div><div id="shB"></div></div>
+<div class="sh" id="sh" role="dialog" aria-label="Options"><div class="gr"></div><div id="shB"></div></div>
 </div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const fmt=(x,d)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt=(x,d)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=x=>(x>0.00001?'+':x<-0.00001?'−':'±')+fmt(Math.abs(x),2);
 const sgn=(x,d)=>(x>=0?'+':'−')+fmt(Math.abs(x),d);
 const RNG=[{r:6,s:.02,n:'±6'},{r:10,s:.05,n:'±10'},{r:16,s:.05,n:'±16'},{r:100,s:.5,n:'Wide'}];
 const WS=[.25,.5,1,2];
 const until=ms=>ms<.05?null:(10/ms*60>=120?fmt(10/ms,0)+' min':Math.round(10/ms*60)+' s');
 
-let S={mode:'mag',x:127,y:124,t:131,a:127,c:3.15,b:124,cm:'pct',w:.5,f:'x',pick:0};
+let S={mode:'mag',x:127,y:124,t:131,a:127,c:3.15,b:124,cm:'pct',w:.5,f:'x',pick:0,ar:0};
 try{const o=JSON.parse(localStorage.getItem('magicpitch3')||'{}');Object.assign(S,o)}catch(e){}
 const save=()=>{try{localStorage.setItem('magicpitch3',JSON.stringify(S))}catch(e){}};
-const F={mag:[['x','Música X'],['y','Música Y'],['t','Desejado']],seg:[['a','Tocando'],['c','Agora'],['b','Próxima']]};
+const AR=()=>RNG[S.ar]||RNG[0];
+const snap=v=>{const r=AR();const x=Math.max(-r.r,Math.min(r.r,Math.round(v/r.s)*r.s));return +x.toFixed(2)};
+const PLY='<span style="color:var(--red);font-weight:700">Playing</span> Track';
+const NXT='<strong style="font-weight:700">Next</strong> Track';
+const F={mag:[['x',PLY],['y',NXT],['t','Target']],seg:[['a',PLY],['c','Now'],['b',NXT]]};
 const isP=f=>f==='c'&&S.cm==='pct';
-const fv=f=>isP(f)?pct(S[f])+'%':fmt(S[f],2).replace(/,00$/,'');
+const fv=f=>isP(f)?pct(S[f])+'%':fmt(S[f],2).replace(/\.00$/,'');
 
 function magic(){
   const X=S.x,Y=S.y,T=S.t,w=S.w;
   const R=RNG.slice(0,3),seen=new Set(),C=[];
-  R.forEach(a=>R.forEach(b=>{const n=Math.round(a.r/a.s);
+  (S.xr!=null&&R[S.xr]?[R[S.xr]]:R).forEach(a=>(S.yr!=null&&R[S.yr]?[R[S.yr]]:R).forEach(b=>{const n=Math.round(a.r/a.s);
     for(let i=-n;i<=n;i++){const pa=i*a.s,ba=X*(1+pa/100);if(Math.abs(ba-T)>w)continue;
       const j=Math.round((ba/Y-1)*100/b.s),pb=j*b.s;if(Math.abs(pb)>b.r+1e-9)continue;
       const bb=Y*(1+pb/100),k=pa.toFixed(2)+'|'+pb.toFixed(2);if(seen.has(k))continue;seen.add(k);
@@ -179,33 +188,33 @@ function magic(){
 function follow(){
   const aN=S.a,bN=S.b,t=S.cm==='bpm'?S.c:aN*(1+S.c/100),aP=S.cm==='bpm'?(S.c/aN-1)*100:S.c,p=(t/bN-1)*100,mspb=60000/t;
   const res=RNG.map(o=>{const v=Math.round(p/o.s)*o.s,inr=Math.abs(p)<=o.r+1e-9,b=bN*(1+v/100);return{...o,v,inr,b,e:b-t,ms:Math.abs(b-t)*mspb}});
-  let B=null;res.filter(x=>x.inr).forEach(x=>{if(!B||Math.abs(x.e)<Math.abs(B.e)-1e-9)B=x});
+  let B=null;res.filter(x=>x.inr&&(S.yr==null||!RNG[S.yr]||x.n===RNG[S.yr].n)).forEach(x=>{if(!B||Math.abs(x.e)<Math.abs(B.e)-1e-9)B=x});
   return{t,aP,p,res,B};
 }
-const dotNum=(s)=>{const i=s.indexOf(',');return i<0?s:s.slice(0,i)+'<span class="r">,'+s.charAt(i+1)+'</span><span class="g">'+s.slice(i+2)+'</span>'};
-const tape=(tag,name,r,v,bpm)=>'<div class="rl"><div class="rh"><span class="n"><b>'+tag+'</b>'+name+'</span><span class="v num">'+pct(v)+'<small>%</small></span></div><div class="tw"><div class="tape"></div><div class="z"></div><div class="nd" style="left:'+Math.max(1,Math.min(99,50+v/r.r*50))+'%"></div></div><div class="rf num"><span>−'+r.r+'%</span><span>'+r.n+' · '+fmt(bpm,3)+' BPM</span><span>+'+r.r+'%</span></div></div>';
-const sts=(ms,bpm)=>'<div class="sts"><i class="pl" style="--bt:'+(60/bpm).toFixed(4)+'s"></i><b>'+(ms<1?'Em sincronia':'Quase lá')+'</b> · '+fmt(ms,2)+' ms/min · '+(until(ms)?'fora de fase em '+until(ms):'nunca sai de fase')+'</div>';
+const dotNum=(s)=>{const i=s.indexOf('.');return i<0?s:s.slice(0,i)+'<span class="r">.'+s.charAt(i+1)+'</span><span class="g">'+s.slice(i+2)+'</span>'};
+const tape=(tag,name,r,v,bpm,lk,nx)=>'<div class="rl"><div class="rh"><span class="n">'+(tag?'<b>'+tag+'</b>':'')+name+(lk?'<button class="rg" data-xr="1" aria-label="Change the Playing Track fader range">':'<span class="rg">')+r.n+(r.r<100?'%':'')+(lk?' ↻</button>':'</span>')+(nx?'<button class="am" data-yr="1" aria-label="Next Track range: automatic or fixed">'+(S.yr==null?'Auto':'Fixed')+' ↻</button>':'')+'</span>'+(lk?'<button class="v num lk" data-lk="1" aria-label="Change the Playing Track %">':'<span class="v num">')+pct(v)+'<small>%</small>'+(lk?'</button>':'</span>')+'</div><div class="tw"><div class="tape"></div><div class="z"></div><div class="nd" style="left:'+Math.max(1,Math.min(99,50+v/r.r*50))+'%"></div></div><div class="rf num"><span>−'+r.r+'%</span><span>'+r.n+' · '+fmt(bpm,3)+' BPM</span><span>+'+r.r+'%</span></div></div>';
+const sts=(ms,bpm)=>'<div class="sts"><i class="pl" style="--bt:'+(60/bpm).toFixed(4)+'s"></i><b>'+(ms<1?'In sync':'Almost')+'</b> · '+fmt(ms,2)+' ms/min · '+(until(ms)?'out of phase in '+until(ms):'never drifts')+'</div>';
 
 function render(){
   $('mMag').setAttribute('aria-pressed',S.mode==='mag');$('mSeg').setAttribute('aria-pressed',S.mode==='seg');
-  $('ttl').innerHTML=S.mode==='mag'?'Magic <span>Pitch</span>':'Seguir <span>Deck 1</span>';
-  $('fs').innerHTML=F[S.mode].map(([f,l])=>'<button class="fc" data-f="'+f+'" aria-pressed="'+(S.f===f)+'"><div class="l">'+l+(f==='c'?(S.cm==='pct'?' · %':' · BPM'):'')+'</div><div class="v num">'+fv(f)+'</div></button>').join('');
+  $('ttl').innerHTML='Magic <span>Pitch</span>';
+  $('fs').innerHTML=F[S.mode].map(([f,l])=>'<button class="fc" data-f="'+f+'" aria-pressed="'+(S.f===f)+'"><div class="l">'+l+(f==='c'?(S.cm==='pct'?' · % '+AR().n:' · BPM'):'')+'</div><div class="v num">'+fv(f)+'</div></button>').join('');
   let d='',r='',md='';
   if(S.mode==='mag'){
     const M=magic();
-    if(!M){const px=(S.t/S.x-1)*100,py=(S.t/S.y-1)*100,o=[];if(Math.abs(px)>16)o.push('Música X precisaria de '+pct(px)+'%');if(Math.abs(py)>16)o.push('Música Y precisaria de '+pct(py)+'%');d='<div class="dl"><span>BPM mágico</span></div><div class="dot e">——</div><p class="hint">'+(o.length?o.join(' e ')+', fora do fader (máx. ±16%). Confira o BPM ou meio tempo / dobro.':'Nada dentro da margem. Toque em ⋯ e amplie.')+'</p>';r=''}
+    if(!M){const px=(S.t/S.x-1)*100,py=(S.t/S.y-1)*100,o=[];if(Math.abs(px)>16)o.push('Playing track would need '+pct(px)+'%');if(Math.abs(py)>16)o.push('Next track would need '+pct(py)+'%');d='<div class="dl"><span>Magic BPM</span></div><div class="dot e">——</div><p class="hint">'+(o.length?o.join(' and ')+', outside the fader (max ±16%). Check the BPM, or try half / double time.':'Nothing within the range. Tap ⋯ and widen it.')+'</p>';r=''}
     else{const B=M.B;
-      md='<b>'+sgn(B.c-S.t,3)+'</b><br>do desejado';
-      d='<div class="dl"><span>BPM mágico</span><span class="num">visor '+fmt(Math.round(B.ba*10)/10,1)+'</span></div><div class="dot num">'+dotNum(fmt(B.c,3))+'</div>'+sts(B.ms,B.c);
-      r='<div class="rls">'+tape('X','Música X',B.a,B.pa,B.ba)+tape('Y','Música Y',B.b,B.pb,B.bb)+'</div>';
+      md='<b>'+sgn(B.c-S.t,3)+'</b><br>from target';
+      d='<div class="dl"><span>Magic BPM</span><span class="num">display '+fmt(Math.round(B.ba*10)/10,1)+'</span></div><div class="dot num">'+dotNum(fmt(B.c,3))+'</div>'+sts(B.ms,B.c);
+      r='<div class="rls">'+tape('',PLY,B.a,B.pa,B.ba,1)+tape('',NXT,B.b,B.pb,B.bb,0,1)+'</div>';
     }
   }else{
     const R=follow(),B=R.B;
     md='Deck 1<br><b>'+fmt(R.t,3)+'</b> BPM';
-    if(!B){d='<div class="dl"><span>Próxima · pitch</span></div><div class="dot e">——</div><p class="hint">Precisa de '+pct(R.p)+'%. Confira meio tempo ou tempo dobrado.</p>'}
+    if(!B){d='<div class="dl"><span>Next · pitch</span></div><div class="dot e">——</div><p class="hint">Needs '+pct(R.p)+'%. Try half time or double time.</p>'}
     else{
-      d='<div class="dl"><span>Próxima · pitch '+B.n+'</span><span class="num">visor '+fmt(Math.round(B.b*10)/10,1)+'</span></div><div class="dot num">'+dotNum(pct(B.v))+'<span class="g">%</span></div>'+sts(B.ms,B.b);
-      r='<div class="rls">'+tape('2','Próxima',B,B.v,B.b)+'</div>';
+      d='<div class="dl"><span>Next · pitch '+B.n+'</span><span class="num">display '+fmt(Math.round(B.b*10)/10,1)+'</span></div><div class="dot num">'+dotNum(pct(B.v))+'<span class="g">%</span></div>'+sts(B.ms,B.b);
+      r='<div class="rls">'+tape('',NXT,B,B.v,B.b,0,1)+'</div>';
     }
   }
   $('disp').innerHTML=d;$('rls').innerHTML=r;$('rls').style.minHeight=S.mode==='mag'?'158px':'82px';$('md').innerHTML=md;
@@ -226,20 +235,23 @@ function wheel(el,labels,idx,onC){
   set(idx);return{set};
 }
 const BI=[];for(let i=60;i<=200;i++)BI.push(i);
-const PI=[];for(let i=-16;i<=-1;i++)PI.push(i);PI.push('-0','+0');for(let i=1;i<=16;i++)PI.push(i);
-const DL=[...Array(100)].map((_,i)=>','+String(i).padStart(2,'0'));
+const DL=[...Array(100)].map((_,i)=>'.'+String(i).padStart(2,'0'));
+const PIs=()=>{const r=AR().r,a=[];for(let i=-r;i<=-1;i++)a.push(i);a.push('-0','+0');for(let i=1;i<=r;i++)a.push(i);return a};
+const DVs=()=>{const st=Math.round(AR().s*100),a=[];for(let i=0;i<100;i+=st)a.push(i);return a};
+let PI=PIs(),DV=DVs();
 function toIdx(f){const v=S[f];
-  if(isP(f)){const a=Math.abs(v),ip=Math.floor(a+1e-9),dp=Math.round((a-ip)*100)%100,neg=v<0;const lab=ip===0?(neg?'-0':'+0'):(neg?-ip:ip);return[PI.findIndex(x=>String(x)===String(lab)),dp]}
+  if(isP(f)){PI=PIs();DV=DVs();const a=Math.abs(v),ip=Math.floor(a+1e-9),dp=Math.round((a-ip)*100)%100,neg=v<0;const lab=ip===0?(neg?'-0':'+0'):(neg?-ip:ip);let k=0;DV.forEach((x,i)=>{if(Math.abs(x-dp)<Math.abs(DV[k]-dp))k=i});return[Math.max(0,PI.findIndex(x=>String(x)===String(lab))),k]}
   const ip=Math.floor(v+1e-9),dp=Math.round((v-ip)*100)%100;return[Math.max(0,Math.min(BI.length-1,ip-60)),dp]}
 function fromIdx(f,i1,i2){
-  if(isP(f)){const L=PI[i1],neg=String(L).startsWith('-'),a=Math.abs(parseInt(L,10))+i2/100;return neg?-a:a}
+  if(isP(f)){const L=PI[i1],neg=String(L).startsWith('-'),a=Math.abs(parseInt(L,10))+DV[i2]/100;return snap(neg?-a:a)}
   return BI[i1]+i2/100}
 function picker(){
   const f=S.f,p=isP(f),[a,b]=toIdx(f);
   const l1=p?PI.map(x=>{const n=parseInt(x,10);return typeof x==='string'?x.replace('-','−'):(n>0?'+'+n:'−'+Math.abs(n))}):BI.map(String);
   let i1=a,i2=b;const up=()=>{S[f]=fromIdx(f,i1,i2);if(S.mode==='mag')S.pick=0;render()};
-  W1=wheel($('w1'),l1,a,n=>{i1=n;up()});W2=wheel($('w2'),DL,b,n=>{i2=n;up()});
-  const old=$('pk').querySelector('.pu');if(old)old.remove();
+  W1=wheel($('w1'),l1,a,n=>{i1=n;up()});W2=wheel($('w2'),p?DV.map(x=>'.'+String(x).padStart(2,'0')):DL,b,n=>{i2=n;up()});
+  $('pk').querySelectorAll('.pu').forEach(x=>x.remove());
+  if(f==='c'&&S.cm==='pct'){const g=document.createElement('div');g.className='pu l';g.setAttribute('aria-label','Deck 1 fader range');g.innerHTML=RNG.map((r,i)=>'<button data-ar="'+i+'" aria-pressed="'+(i===S.ar)+'">'+r.n+'</button>').join('');$('pk').appendChild(g)}
   if(f==='c'){const u=document.createElement('div');u.className='pu';u.innerHTML='<button data-u="pct" aria-pressed="'+(S.cm==='pct')+'">%</button><button data-u="bpm" aria-pressed="'+(S.cm==='bpm')+'">BPM</button>';$('pk').appendChild(u)}
   pf=f;
 }
@@ -247,21 +259,21 @@ function picker(){
 function sheet(){
   let h='';
   if(S.mode==='mag'){const M=magic();
-    h='<h2>Outras opções<span>perto do desejado</span></h2>'+(M?'<div class="ch">'+M.list.map((x,i)=>'<button data-p="'+i+'" aria-pressed="'+(i===S.pick)+'">'+fmt(x.c,3)+'</button>').join('')+'</div>':'')+
-    '<h2>Margem de busca</h2><div class="ch">'+WS.map(w=>'<button data-w="'+w+'" aria-pressed="'+(w===S.w)+'">± '+String(w).replace('.',',')+'</button>').join('')+'</div>'+
-    (M?'<table class="tb"><tr><th>BPM</th><th>X</th><th>Y</th><th>ms/min</th></tr>'+M.list.map((x,i)=>'<tr class="'+(i===S.pick?'pk2':'')+'"><td>'+fmt(x.c,3)+'</td><td>'+x.a.n+' '+pct(x.pa)+'</td><td>'+x.b.n+' '+pct(x.pb)+'</td><td>'+fmt(x.ms,2)+'</td></tr>').join('')+'</table>':'');
+    h='<h2>Other options<span>near your target</span></h2>'+(M?'<div class="ch">'+M.list.map((x,i)=>'<button data-p="'+i+'" aria-pressed="'+(i===S.pick)+'">'+fmt(x.c,3)+'</button>').join('')+'</div>':'')+
+    '<h2>Search range</h2><div class="ch">'+WS.map(w=>'<button data-w="'+w+'" aria-pressed="'+(w===S.w)+'">± '+String(w)+'</button>').join('')+'</div>'+
+    (M?'<table class="tb"><tr><th>BPM</th><th>Playing</th><th>Next</th><th>ms/min</th></tr>'+M.list.map((x,i)=>'<tr class="'+(i===S.pick?'pk2':'')+'"><td>'+fmt(x.c,3)+'</td><td>'+x.a.n+' '+pct(x.pa)+'</td><td>'+x.b.n+' '+pct(x.pb)+'</td><td>'+fmt(x.ms,2)+'</td></tr>').join('')+'</table>':'');
   }else{const R=follow();
-    h='<h2>Todas as faixas<span>do fader</span></h2><table class="tb"><tr><th>Faixa</th><th>Pitch</th><th>BPM</th><th>ms/min</th></tr>'+R.res.map(x=>'<tr class="'+(x===R.B?'pk2':'')+'"><td>'+x.n+'</td>'+(x.inr?'<td>'+pct(x.v)+'</td><td>'+fmt(x.b,3)+'</td><td>'+fmt(x.ms,1)+'</td>':'<td colspan="3">fora</td>')+'</tr>').join('')+'</table>';
+    h='<h2>All fader<span>ranges</span></h2><table class="tb"><tr><th>Range</th><th>Pitch</th><th>BPM</th><th>ms/min</th></tr>'+R.res.map(x=>'<tr class="'+(x===R.B?'pk2':'')+'"><td>'+x.n+'</td>'+(x.inr?'<td>'+pct(x.v)+'</td><td>'+fmt(x.b,3)+'</td><td>'+fmt(x.ms,1)+'</td>':'<td colspan="3">out of range</td>')+'</tr>').join('')+'</table>';
   }
-  h+='<button class="nx" id="hand" style="margin:0 0 16px">'+(S.mode==='mag'?'Próxima música depois da Y →':'Mixou? Passar para o Deck 1 →')+'</button><p class="sl">O botão ▶| na barra faz o mesmo.</p><p class="sl">Passos do fader em CDJs e XDJs: ±6% em 0,02%; ±10% e ±16% em 0,05%; Wide em 0,5%. Guie-se pela % do visor: ela tem duas casas decimais, o BPM só uma.</p>';
+  h+='<button class="nx" id="hand" style="margin:0 0 16px">'+(S.mode==='mag'?'Mixed? Next Track becomes Playing →':'Mixed? Move to Deck 1 →')+'</button><p class="sl">The ▶| button in the bar does the same.</p><p class="sl">Fader steps on CDJs and XDJs: ±6% in 0.02%; ±10% and ±16% in 0.05%; Wide in 0.5%. Trust the % on the display: it shows two decimals, the BPM only one.</p>';
   $('shB').innerHTML=h;
 }
 let infoOn=false;
 const SUN='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg>',MOON='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9z"/></svg>';
 function theme(){const d=S.theme==='dark';document.documentElement.classList.toggle('dk',d);$('thm').innerHTML=d?SUN:MOON;$('thm').setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');const m=document.querySelectorAll('meta[name=theme-color]');m.forEach(x=>x.setAttribute('content',d?'#0b0b0b':'#e7e7e5'))}
 const INFO='<div class="info"><h2>How to use<span>Magic Pitch</span></h2>'+
-'<h3>Magic mode</h3><ol><li>Tap <b>Song X</b> and spin the wheels to its original BPM (from rekordbox).</li><li>Do the same for <b>Song Y</b>.</li><li>Set the <b>Target</b> BPM you want to play at.</li><li>Read the % for each deck. On the CDJ, press TEMPO until the range shown (for example ±6) and move the fader until the display shows that %.</li><li>Align the phase once on the jog. Done.</li></ol>'+
-'<h3>Follow mode</h3><ol><li><b>Playing</b>: original BPM of the track on Deck 1.</li><li><b>Now</b>: its current % from the display (tap % | BPM to switch).</li><li><b>Next</b>: original BPM of the next track.</li><li>Set the next track to the % shown. After the mix, tap ▶| and it becomes Deck 1.</li></ol>'+
+'<h3>Magic mode</h3><ol><li>Tap <b>Playing Track</b> and spin the wheels to its original BPM (from rekordbox).</li><li>Do the same for the <b>Next Track</b>.</li><li>Set the <b>Target</b> BPM you want to play at.</li><li>Read the % for each deck. On the CDJ, press TEMPO until the range shown (for example ±6) and move the fader until the display shows that %.</li><li>Align the phase once on the jog. Done.</li><li>Tap the range on the Playing Track (±6 ↻) to switch it between ±6, ±10 and ±16: Magic Pitch keeps it on that range.</li><li>Next Track range: <b>Auto</b> picks the most precise range for you. Tap it to fix the range yourself (±6, ±10, ±16) and tap again to go back to Auto.</li><li>Playing Track already on air? Tap its % to lock it: the wheel sets the % it is really at, and Magic Pitch gives the exact % for the Next Track.</li></ol>'+
+'<h3>Follow mode</h3><ol><li><b>Playing Track</b>: original BPM of the track on Deck 1.</li><li><b>Now</b>: its current % from the display (tap % | BPM to switch). Pick the range Deck 1 is on (±6, ±10, ±16, Wide): the wheel only shows the steps that fader can make.</li><li><b>Next Track</b>: original BPM of the next track.</li><li>Set the next track to the % shown. After the mix, tap ▶| and it becomes Deck 1.</li></ol>'+
 '<h3>Tips</h3><ul><li>Trust the % on the display: it shows two decimals, the BPM only one.</li><li>Fader steps on CDJs and XDJs: ±6% in 0.02%, ±10% and ±16% in 0.05%, Wide in 0.5%.</li><li>A big difference? Check for half time or double time.</li><li>Works offline. Add it to your Home Screen.</li></ul>'+
 '<div class="cred">Mix by feel. Match by math.<br>Created by <b>João Kaarah</b><br><a href="mailto:joao@kaarah.com">joao@kaarah.com</a></div></div>';
 function openInfo(){infoOn=true;$('shB').innerHTML=INFO;$('sh').classList.add('on');$('scrim').classList.add('on')}
@@ -276,17 +288,22 @@ document.addEventListener('click',e=>{
   if(t.id==='inf'){if($('sh').classList.contains('on')&&infoOn)openSh(false);else openInfo();return}
   if(t.id==='more'){openSh(!$('sh').classList.contains('on'));return}
   if(t.dataset.f){S.f=t.dataset.f;render();picker();return}
-  if(t.dataset.u){const u=t.dataset.u;if(u!==S.cm){S.c=u==='pct'?+((S.c/S.a-1)*100).toFixed(2):+(S.a*(1+S.c/100)).toFixed(2);S.cm=u}render();picker();return}
+  if(t.dataset.u){const u=t.dataset.u;if(u!==S.cm){S.c=u==='pct'?snap((S.c/S.a-1)*100):+(S.a*(1+S.c/100)).toFixed(2);S.cm=u}render();picker();return}
+  if(t.dataset.ar!=null){S.ar=+t.dataset.ar;S.c=snap(S.c);render();picker();return}
+  if(t.dataset.yr!=null){S.yr=S.yr==null?0:(S.yr<2?S.yr+1:null);S.pick=0;render();return}
+  if(t.dataset.xr!=null){const M=magic();const cur=M?RNG.indexOf(M.B.a):(S.xr!=null?S.xr:0);S.xr=(cur+1)%3;S.pick=0;render();return}
+  if(t.dataset.lk){const M=magic();if(!M)return;S.a=S.x;S.b=S.y;S.ar=Math.max(0,RNG.findIndex(o=>o.n===M.B.a.n));S.c=+M.B.pa.toFixed(2);S.cm='pct';S.mode='seg';S.f='c';render();picker();scrollTo({top:0,behavior:'smooth'});return}
   if(t.dataset.p!=null){S.pick=+t.dataset.p;render();return}
   if(t.dataset.w!=null){S.w=+t.dataset.w;S.pick=0;render();return}
   if(t.id==='hand'){openSh(false);
-    if(S.mode==='mag'){const M=magic();if(!M)return;S.a=S.y;S.c=+M.B.pb.toFixed(2);S.mode='seg'}
-    else{const R=follow();if(!R.B)return;S.a=S.b;S.c=+R.B.v.toFixed(2)}
+    if(S.mode==='mag'){const M=magic();if(!M)return;S.a=S.y;S.ar=Math.max(0,RNG.findIndex(o=>o.n===M.B.b.n));S.c=+M.B.pb.toFixed(2);S.mode='seg'}
+    else{const R=follow();if(!R.B)return;S.a=S.b;S.ar=Math.max(0,RNG.findIndex(o=>o.n===R.B.n));S.c=+R.B.v.toFixed(2)}
     S.cm='pct';S.f='b';render();picker();scrollTo({top:0,behavior:'smooth'});return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openSh(false)});
 let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(picker,150)});
 if(!F[S.mode].some(x=>x[0]===S.f))S.f=F[S.mode][0][0];
+if(!RNG[S.ar])S.ar=0;if(S.cm==='pct')S.c=snap(S.c);
 theme();render();picker();
 }
 </script>
