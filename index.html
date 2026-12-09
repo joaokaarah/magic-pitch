@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Magic Pitch</title>
+<meta name="theme-color" content="#e7e7e5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#e7e7e5" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Magic Pitch">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="Magic Pitch é uma calculadora de pitch para CDJ e XDJ em estilo industrial minimalista: fundo cinza-claro, logo de pontos com agulha vermelha, resultado em números grandes com os decimais em vermelho e cinza, réguas de fader com agulha vermelha e seletores giratórios para escolher o BPM. No modo Mágico acha o BPM em que duas músicas caem no mesmo passo do fader; no modo Seguir dá a porcentagem exata para a próxima faixa. Também chamada de calculadora de BPM ou de beatmatching.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: objeto industrial, calmo e preciso — como um aparelho de som bem desenhado
+   IDEA: o painel de um CDJ reduzido a régua, agulha e display de pontos
+   PICTURE: resultado em números grandes, réguas com agulha vermelha, seletor giratório gigante de BPM
+   COLOUR/TYPE: cinza-claro, preto, um vermelho só nas agulhas; Inter Tight
+   LAYOUT: título em dois tons, display, réguas, campos, seletor, barra em pílula */
+:root{color-scheme:light;--bg:light-dark(#e7e7e5,#0b0b0b);--cd:light-dark(#f4f4f3,#161616);--cd2:light-dark(#dcdcda,#1f1f1f);--ink:light-dark(#0b0b0b,#f1f1ef);--mu:light-dark(#979795,#6b6b69);--ln:light-dark(#d2d2cf,#262626);--red:light-dark(#e3262b,#ff3d33);--ok:light-dark(#0b0b0b,#f1f1ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Inter Tight",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.app{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 96px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.hd{display:flex;justify-content:space-between;align-items:flex-start}
+.ttl{font-size:27px;font-weight:700;line-height:1;letter-spacing:-.035em;margin:0}
+.ttl span{color:var(--mu)}
+.brand{display:flex;align-items:center;gap:10px}.sym{width:34px;height:26px;flex:none}
+.md{font-size:12px;color:var(--mu);text-align:right;line-height:1.3}
+.md b{color:var(--ink);font-weight:600}
+</style>
+<header class="hd">
+  <div class="brand"><svg class="sym" viewBox="10 20 80 62" aria-hidden="true"><rect x="55.4" y="24" width="3.2" height="54" rx="1.6" fill="var(--red)"/><circle cx="18" cy="40" r="4.6" fill="var(--ink)"/><circle cx="31" cy="40" r="4.6" fill="var(--ink)"/><circle cx="44" cy="40" r="4.6" fill="var(--ink)"/><circle cx="57" cy="40" r="4.6" fill="var(--red)"/><circle cx="70" cy="40" r="4.6" fill="var(--ink)"/><circle cx="83" cy="40" r="4.6" fill="var(--ink)"/><circle cx="18" cy="62" r="4.6" fill="var(--ink)"/><circle cx="31" cy="62" r="4.6" fill="var(--ink)"/><circle cx="44" cy="62" r="4.6" fill="var(--ink)"/><circle cx="57" cy="62" r="4.6" fill="var(--red)"/><circle cx="70" cy="62" r="4.6" fill="var(--ink)"/><circle cx="83" cy="62" r="4.6" fill="var(--ink)"/></svg><h1 class="ttl" id="ttl">Magic <span>Pitch</span></h1></div>
+  <div class="md" id="md"></div>
+</header>
+
+<style>
+.disp{margin-top:16px;background:var(--cd);border-radius:26px;padding:18px 18px 16px;position:relative;overflow:hidden}
+.disp::before{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--cd2) 1px,transparent 1.3px);background-size:7px 7px;opacity:.9;pointer-events:none}
+.disp>*{position:relative}
+.dl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu)}
+.dot{font-family:"Inter Tight",system-ui,sans-serif;font-weight:600;font-size:clamp(66px,20.5vw,90px);line-height:1;letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin:10px 0 6px;white-space:nowrap}
+.dot .r{color:var(--red)}.dot .g{color:var(--mu)}.dot .s{letter-spacing:-.02em}
+.dot.e{color:var(--cd2)}
+.sts{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mu)}
+.sts b{color:var(--ink);font-weight:600}
+.pl{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pl var(--bt,.46s) ease-out infinite}
+@keyframes pl{0%{transform:scale(1.5)}50%,100%{transform:scale(1);opacity:.5}}
+</style>
+<section class="disp" id="disp" aria-live="polite"></section>
+
+<style>
+.rls{margin-top:6px;background:var(--cd);border-radius:22px;padding:4px 16px 8px}
+.rl{padding:8px 0 4px}.rl+.rl{border-top:1px solid var(--ln)}
+.rh{display:flex;justify-content:space-between;align-items:baseline}
+.rh .n{font-size:13px;color:var(--mu)}.rh .n b{color:var(--ink);font-weight:600;margin-right:6px}
+.rh .v{font-size:22px;font-weight:600;letter-spacing:-.03em}
+.rh .v small{font-size:13px;color:var(--mu);font-weight:500;margin-left:2px}
+.tape{position:relative;height:20px;margin-top:4px;background:repeating-linear-gradient(90deg,var(--mu) 0 1px,transparent 1px 7px);-webkit-mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);opacity:.55}
+.tw{position:relative}
+.tw .z{position:absolute;left:50%;top:0;height:20px;width:1.5px;background:var(--ink);margin-left:-.75px}
+.tw .nd{position:absolute;top:-3px;height:26px;width:2px;margin-left:-1px;background:var(--red);border-radius:1px;transition:left .45s cubic-bezier(.3,.7,.2,1)}
+.tw .nd::before{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.rf{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mu);margin-top:3px}
+.nx{display:inline-flex;align-items:center;gap:10px;margin-top:12px;height:40px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600}
+.nx:active{transform:scale(.97)}
+.hint{font-size:13px;color:var(--mu);margin:0}
+</style>
+<section id="rls"></section>
+
+<style>
+.fs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+.fc{text-align:left;padding:8px 12px;border-radius:16px;border:1.5px solid var(--ln);transition:background .2s,border-color .2s,color .2s}
+.fc .l{font-size:12px;color:var(--mu)}
+.fc .v{font-size:19px;font-weight:600;letter-spacing:-.02em;margin-top:2px}
+.fc[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fc[aria-pressed=true] .l{color:var(--mu)}
+.pk{position:relative;height:200px;margin-top:4px;display:grid;grid-template-columns:1fr 1fr;border-radius:26px;background:radial-gradient(ellipse 46% 120% at 50% 50%,var(--cd),transparent 72%)}
+.pk .sel{position:absolute;left:50%;top:50%;width:196px;height:60px;transform:translate(-50%,-50%);border:1.5px solid var(--ink);border-radius:14px;pointer-events:none;opacity:.9}
+.wh{height:200px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);overscroll-behavior:contain}
+.wh::-webkit-scrollbar{display:none}
+.wh .sp{height:78px}
+.wh .it{height:44px;display:flex;align-items:center;scroll-snap-align:center;font-size:48px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums;will-change:transform}
+.wh.L .it{justify-content:flex-end;padding-right:1px;transform-origin:right center}
+.wh.R .it{justify-content:flex-start;padding-left:1px;transform-origin:left center}
+.pu{position:absolute;right:6px;top:6px;display:flex;border:1.5px solid var(--ln);border-radius:999px;padding:2px;font-size:12px;font-weight:600;z-index:2}
+.pu button{padding:4px 10px;border-radius:999px;color:var(--mu)}
+.pu button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<section>
+  <div class="fs" id="fs"></div>
+  <div class="pk" id="pk"><div class="sel"></div><div class="wh L" id="w1"></div><div class="wh R" id="w2"></div></div>
+</section>
+
+<style>
+.bar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);display:flex;gap:8px;z-index:6}
+.pill{display:flex;background:var(--ink);border-radius:999px;padding:4px}
+.pill button{height:44px;padding:0 20px;border-radius:999px;color:var(--bg);font-size:15px;font-weight:600;opacity:.6;transition:all .25s}
+.pill button[aria-pressed=true]{background:var(--bg);color:var(--ink);opacity:1}
+.rb{width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.rb svg{width:20px;height:20px}
+.sh{position:fixed;inset:auto 0 0 0;z-index:8;background:var(--cd);border-radius:28px 28px 0 0;padding:14px 20px calc(env(safe-area-inset-bottom) + 24px);max-height:78vh;overflow:auto;transform:translateY(105%);transition:transform .4s cubic-bezier(.3,.7,.2,1);box-shadow:0 -24px 60px rgba(0,0,0,.18)}
+.sh.on{transform:none}
+.sh>*{max-width:440px;margin-left:auto;margin-right:auto}
+.scrim{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.gr{width:40px;height:5px;border-radius:3px;background:var(--ln);margin:0 auto 14px}
+.sh h2{font-size:22px;font-weight:700;letter-spacing:-.03em;margin:0 0 10px;line-height:1.05}
+.sh h2 span{color:var(--mu);display:block}
+.ch{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 18px}
+.ch button{height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ln);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.ch button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sl{font-size:12.5px;color:var(--mu);margin:6px 0 0}
+.tb{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin-bottom:16px}
+.tb td,.tb th{padding:9px 2px;border-bottom:1px solid var(--ln);text-align:right}
+.tb th{font-weight:500;color:var(--mu);font-size:12px}
+.tb td:first-child,.tb th:first-child{text-align:left}
+.tb tr.pk2 td{color:var(--red);font-weight:600}
+</style>
+<nav class="bar">
+  <div class="pill" role="group" aria-label="Modo"><button id="mMag" aria-pressed="true">Mágico</button><button id="mSeg" aria-pressed="false">Seguir</button></div>
+  <button class="rb" id="hand" aria-label="Próxima música: passar para o Deck 1"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 4.5v11l8-5.5z"/><rect x="13.5" y="4.5" width="2.5" height="11" rx="1"/></svg></button>
+  <button class="rb" id="more" aria-label="Mais opções"><svg viewBox="0 0 20 20" fill="currentColor"><circle cx="6" cy="6" r="2.2"/><circle cx="14" cy="6" r="2.2"/><circle cx="6" cy="14" r="2.2"/><circle cx="14" cy="14" r="2.2"/></svg></button>
+</nav>
+<div class="scrim" id="scrim"></div>
+<div class="sh" id="sh" role="dialog" aria-label="Opções"><div class="gr"></div><div id="shB"></div></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(x,d)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=x=>(x>0.00001?'+':x<-0.00001?'−':'±')+fmt(Math.abs(x),2);
+const sgn=(x,d)=>(x>=0?'+':'−')+fmt(Math.abs(x),d);
+const RNG=[{r:6,s:.02,n:'±6'},{r:10,s:.05,n:'±10'},{r:16,s:.05,n:'±16'},{r:100,s:.5,n:'Wide'}];
+const WS=[.25,.5,1,2];
+const until=ms=>ms<.05?null:(10/ms*60>=120?fmt(10/ms,0)+' min':Math.round(10/ms*60)+' s');
+
+let S={mode:'mag',x:127,y:124,t:131,a:127,c:3.15,b:124,cm:'pct',w:.5,f:'x',pick:0};
+try{const o=JSON.parse(localStorage.getItem('magicpitch3')||'{}');Object.assign(S,o)}catch(e){}
+const save=()=>{try{localStorage.setItem('magicpitch3',JSON.stringify(S))}catch(e){}};
+const F={mag:[['x','Música X'],['y','Música Y'],['t','Desejado']],seg:[['a','Tocando'],['c','Agora'],['b','Próxima']]};
+const isP=f=>f==='c'&&S.cm==='pct';
+const fv=f=>isP(f)?pct(S[f])+'%':fmt(S[f],2).replace(/,00$/,'');
+
+function magic(){
+  const X=S.x,Y=S.y,T=S.t,w=S.w;
+  const R=RNG.slice(0,3),seen=new Set(),C=[];
+  R.forEach(a=>R.forEach(b=>{const n=Math.round(a.r/a.s);
+    for(let i=-n;i<=n;i++){const pa=i*a.s,ba=X*(1+pa/100);if(Math.abs(ba-T)>w)continue;
+      const j=Math.round((ba/Y-1)*100/b.s),pb=j*b.s;if(Math.abs(pb)>b.r+1e-9)continue;
+      const bb=Y*(1+pb/100),k=pa.toFixed(2)+'|'+pb.toFixed(2);if(seen.has(k))continue;seen.add(k);
+      const c=(ba+bb)/2,d=Math.abs(ba-bb);C.push({a,b,pa,pb,ba,bb,c,d,ms:d*60000/c,dist:Math.abs(c-T)})}}));
+  if(!C.length)return null;
+  const good=C.filter(x=>x.ms<.25).sort((p,q)=>p.dist-q.dist),rest=C.filter(x=>x.ms>=.25).sort((p,q)=>p.d-q.d||p.dist-q.dist);
+  const list=good.slice(0,6);if(list.length<6)list.push(...rest.slice(0,6-list.length));
+  if(S.pick>=list.length)S.pick=0;
+  return{list,B:list[S.pick]};
+}
+function follow(){
+  const aN=S.a,bN=S.b,t=S.cm==='bpm'?S.c:aN*(1+S.c/100),aP=S.cm==='bpm'?(S.c/aN-1)*100:S.c,p=(t/bN-1)*100,mspb=60000/t;
+  const res=RNG.map(o=>{const v=Math.round(p/o.s)*o.s,inr=Math.abs(p)<=o.r+1e-9,b=bN*(1+v/100);return{...o,v,inr,b,e:b-t,ms:Math.abs(b-t)*mspb}});
+  let B=null;res.filter(x=>x.inr).forEach(x=>{if(!B||Math.abs(x.e)<Math.abs(B.e)-1e-9)B=x});
+  return{t,aP,p,res,B};
+}
+const dotNum=(s)=>{const i=s.indexOf(',');return i<0?s:s.slice(0,i)+'<span class="r">,'+s.charAt(i+1)+'</span><span class="g">'+s.slice(i+2)+'</span>'};
+const tape=(tag,name,r,v,bpm)=>'<div class="rl"><div class="rh"><span class="n"><b>'+tag+'</b>'+name+'</span><span class="v num">'+pct(v)+'<small>%</small></span></div><div class="tw"><div class="tape"></div><div class="z"></div><div class="nd" style="left:'+Math.max(1,Math.min(99,50+v/r.r*50))+'%"></div></div><div class="rf num"><span>−'+r.r+'%</span><span>'+r.n+' · '+fmt(bpm,3)+' BPM</span><span>+'+r.r+'%</span></div></div>';
+const sts=(ms,bpm)=>'<div class="sts"><i class="pl" style="--bt:'+(60/bpm).toFixed(4)+'s"></i><b>'+(ms<1?'Em sincronia':'Quase lá')+'</b> · '+fmt(ms,2)+' ms/min · '+(until(ms)?'fora de fase em '+until(ms):'nunca sai de fase')+'</div>';
+
+function render(){
+  $('mMag').setAttribute('aria-pressed',S.mode==='mag');$('mSeg').setAttribute('aria-pressed',S.mode==='seg');
+  $('ttl').innerHTML=S.mode==='mag'?'Magic <span>Pitch</span>':'Seguir <span>Deck 1</span>';
+  $('fs').innerHTML=F[S.mode].map(([f,l])=>'<button class="fc" data-f="'+f+'" aria-pressed="'+(S.f===f)+'"><div class="l">'+l+(f==='c'?(S.cm==='pct'?' · %':' · BPM'):'')+'</div><div class="v num">'+fv(f)+'</div></button>').join('');
+  let d='',r='',md='';
+  if(S.mode==='mag'){
+    const M=magic();
+    if(!M){d='<div class="dl"><span>BPM mágico</span></div><div class="dot e">——</div><p class="hint">Nada dentro da margem. Toque em ⋯ e amplie.</p>';r=''}
+    else{const B=M.B;
+      md='<b>'+sgn(B.c-S.t,3)+'</b><br>do desejado';
+      d='<div class="dl"><span>BPM mágico</span><span class="num">visor '+fmt(Math.round(B.ba*10)/10,1)+'</span></div><div class="dot num">'+dotNum(fmt(B.c,3))+'</div>'+sts(B.ms,B.c);
+      r='<div class="rls">'+tape('X','Música X',B.a,B.pa,B.ba)+tape('Y','Música Y',B.b,B.pb,B.bb)+'</div>';
+    }
+  }else{
+    const R=follow(),B=R.B;
+    md='Deck 1<br><b>'+fmt(R.t,3)+'</b> BPM';
+    if(!B){d='<div class="dl"><span>Próxima · pitch</span></div><div class="dot e">——</div><p class="hint">Precisa de '+pct(R.p)+'%. Confira meio tempo ou tempo dobrado.</p>'}
+    else{
+      d='<div class="dl"><span>Próxima · pitch '+B.n+'</span><span class="num">visor '+fmt(Math.round(B.b*10)/10,1)+'</span></div><div class="dot num">'+dotNum(pct(B.v))+'<span class="g">%</span></div>'+sts(B.ms,B.b);
+      r='<div class="rls">'+tape('2','Próxima',B,B.v,B.b)+'</div>';
+    }
+  }
+  $('disp').innerHTML=d;$('rls').innerHTML=r;$('md').innerHTML=md;
+  if($('sh').classList.contains('on'))sheet();
+  save();
+}
+
+/* seletor giratório */
+const IH=44;let W1=null,W2=null,pf=null,lock=false;
+function wheel(el,labels,idx,onC){
+  el.innerHTML='<div class="sp"></div>'+labels.map(l=>'<div class="it">'+l+'</div>').join('')+'<div class="sp"></div>';
+  const its=[...el.querySelectorAll('.it')],dir=el.classList.contains('L')?-1:1;let cur=idx,raf=0;
+  const paint=()=>{raf=0;const st=el.scrollTop;const c=st/IH;
+    for(let i=Math.max(0,Math.floor(c)-4);i<=Math.min(its.length-1,Math.ceil(c)+4);i++){const d=Math.abs(i-c),s=Math.max(.42,1-d*.2);its[i].style.transform='translateX('+(dir*d*d*7)+'px) scale('+s+')';its[i].style.opacity=Math.max(.18,1-d*.3);its[i].style.color=d<.5?'var(--ink)':'var(--mu)'}
+    const n=Math.max(0,Math.min(its.length-1,Math.round(c)));if(n!==cur&&!lock){cur=n;onC(n)}};
+  el.onscroll=()=>{if(!raf)raf=requestAnimationFrame(paint)};
+  const set=i=>{cur=i;lock=true;el.scrollTop=i*IH;paint();requestAnimationFrame(()=>{lock=false})};
+  set(idx);return{set};
+}
+const BI=[];for(let i=60;i<=200;i++)BI.push(i);
+const PI=[];for(let i=-16;i<=-1;i++)PI.push(i);PI.push('-0','+0');for(let i=1;i<=16;i++)PI.push(i);
+const DL=[...Array(100)].map((_,i)=>','+String(i).padStart(2,'0'));
+function toIdx(f){const v=S[f];
+  if(isP(f)){const a=Math.abs(v),ip=Math.floor(a+1e-9),dp=Math.round((a-ip)*100)%100,neg=v<0;const lab=ip===0?(neg?'-0':'+0'):(neg?-ip:ip);return[PI.findIndex(x=>String(x)===String(lab)),dp]}
+  const ip=Math.floor(v+1e-9),dp=Math.round((v-ip)*100)%100;return[Math.max(0,Math.min(BI.length-1,ip-60)),dp]}
+function fromIdx(f,i1,i2){
+  if(isP(f)){const L=PI[i1],neg=String(L).startsWith('-'),a=Math.abs(parseInt(L,10))+i2/100;return neg?-a:a}
+  return BI[i1]+i2/100}
+function picker(){
+  const f=S.f,p=isP(f),[a,b]=toIdx(f);
+  const l1=p?PI.map(x=>{const n=parseInt(x,10);return typeof x==='string'?x.replace('-','−'):(n>0?'+'+n:'−'+Math.abs(n))}):BI.map(String);
+  let i1=a,i2=b;const up=()=>{S[f]=fromIdx(f,i1,i2);if(S.mode==='mag')S.pick=0;render()};
+  W1=wheel($('w1'),l1,a,n=>{i1=n;up()});W2=wheel($('w2'),DL,b,n=>{i2=n;up()});
+  const old=$('pk').querySelector('.pu');if(old)old.remove();
+  if(f==='c'){const u=document.createElement('div');u.className='pu';u.innerHTML='<button data-u="pct" aria-pressed="'+(S.cm==='pct')+'">%</button><button data-u="bpm" aria-pressed="'+(S.cm==='bpm')+'">BPM</button>';$('pk').appendChild(u)}
+  pf=f;
+}
+
+function sheet(){
+  let h='';
+  if(S.mode==='mag'){const M=magic();
+    h='<h2>Outras opções<span>perto do desejado</span></h2>'+(M?'<div class="ch">'+M.list.map((x,i)=>'<button data-p="'+i+'" aria-pressed="'+(i===S.pick)+'">'+fmt(x.c,3)+'</button>').join('')+'</div>':'')+
+    '<h2>Margem de busca</h2><div class="ch">'+WS.map(w=>'<button data-w="'+w+'" aria-pressed="'+(w===S.w)+'">± '+String(w).replace('.',',')+'</button>').join('')+'</div>'+
+    (M?'<table class="tb"><tr><th>BPM</th><th>X</th><th>Y</th><th>ms/min</th></tr>'+M.list.map((x,i)=>'<tr class="'+(i===S.pick?'pk2':'')+'"><td>'+fmt(x.c,3)+'</td><td>'+x.a.n+' '+pct(x.pa)+'</td><td>'+x.b.n+' '+pct(x.pb)+'</td><td>'+fmt(x.ms,2)+'</td></tr>').join('')+'</table>':'');
+  }else{const R=follow();
+    h='<h2>Todas as faixas<span>do fader</span></h2><table class="tb"><tr><th>Faixa</th><th>Pitch</th><th>BPM</th><th>ms/min</th></tr>'+R.res.map(x=>'<tr class="'+(x===R.B?'pk2':'')+'"><td>'+x.n+'</td>'+(x.inr?'<td>'+pct(x.v)+'</td><td>'+fmt(x.b,3)+'</td><td>'+fmt(x.ms,1)+'</td>':'<td colspan="3">fora</td>')+'</tr>').join('')+'</table>';
+  }
+  h+='<button class="nx" id="hand" style="margin:0 0 16px">'+(S.mode==='mag'?'Próxima música depois da Y →':'Mixou? Passar para o Deck 1 →')+'</button><p class="sl">O botão ▶| na barra faz o mesmo.</p><p class="sl">Passos do fader em CDJs e XDJs: ±6% em 0,02%; ±10% e ±16% em 0,05%; Wide em 0,5%. Guie-se pela % do visor: ela tem duas casas decimais, o BPM só uma.</p>';
+  $('shB').innerHTML=h;
+}
+const openSh=o=>{if(o)sheet();$('sh').classList.toggle('on',o);$('scrim').classList.toggle('on',o)};
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');
+  if(e.target.id==='scrim'){openSh(false);return}
+  if(!t)return;
+  if(t.id==='mMag'||t.id==='mSeg'){S.mode=t.id==='mMag'?'mag':'seg';S.f=F[S.mode][0][0];render();picker();return}
+  if(t.id==='more'){openSh(!$('sh').classList.contains('on'));return}
+  if(t.dataset.f){S.f=t.dataset.f;render();picker();return}
+  if(t.dataset.u){const u=t.dataset.u;if(u!==S.cm){S.c=u==='pct'?+((S.c/S.a-1)*100).toFixed(2):+(S.a*(1+S.c/100)).toFixed(2);S.cm=u}render();picker();return}
+  if(t.dataset.p!=null){S.pick=+t.dataset.p;render();return}
+  if(t.dataset.w!=null){S.w=+t.dataset.w;S.pick=0;render();return}
+  if(t.id==='hand'){openSh(false);
+    if(S.mode==='mag'){const M=magic();if(!M)return;S.a=S.y;S.c=+M.B.pb.toFixed(2);S.mode='seg'}
+    else{const R=follow();if(!R.B)return;S.a=S.b;S.c=+R.B.v.toFixed(2)}
+    S.cm='pct';S.f='b';render();picker();scrollTo({top:0,behavior:'smooth'});return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')openSh(false)});
+if(!F[S.mode].some(x=>x[0]===S.f))S.f=F[S.mode][0][0];
+render();picker();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
