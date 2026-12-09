@@ -97,6 +97,7 @@ button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 .wh{height:200px;overflow-y:scroll;overflow-x:hidden;touch-action:pan-y;overscroll-behavior-x:none;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);overscroll-behavior:contain}
 .wh::-webkit-scrollbar{display:none}
 .wh .sp{height:78px}
+.wh .it span{display:inline-block;transform-origin:center center;will-change:transform}
 .wh .it{height:44px;display:flex;align-items:center;scroll-snap-align:center;font-size:48px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums;will-change:transform}
 .wh.L .it{justify-content:flex-end;padding-right:1px;transform-origin:right center}
 .wh.R .it{justify-content:flex-start;padding-left:1px;transform-origin:left center}
@@ -214,8 +215,8 @@ function render(){
 /* seletor giratório */
 const IH=44;let W1=null,W2=null,pf=null,lock=false;
 function wheel(el,labels,idx,onC){
-  el.innerHTML='<div class="sp"></div>'+labels.map(l=>'<div class="it">'+l+'</div>').join('')+'<div class="sp"></div>';
-  const its=[...el.querySelectorAll('.it')],dir=el.classList.contains('L')?-1:1;let cur=idx,raf=0;
+  el.innerHTML='<div class="sp"></div>'+labels.map(l=>'<div class="it"><span>'+l+'</span></div>').join('')+'<div class="sp"></div>';
+  const its=[...el.querySelectorAll('.it>span')],dir=el.classList.contains('L')?-1:1;let cur=idx,raf=0;
   const paint=()=>{raf=0;const st=el.scrollTop;const c=st/IH;
     for(let i=Math.max(0,Math.floor(c)-4);i<=Math.min(its.length-1,Math.ceil(c)+4);i++){const d=Math.abs(i-c),s=Math.max(.42,1-d*.2);its[i].style.transform='scale('+s+')';its[i].style.opacity=Math.max(.18,1-d*.3);its[i].style.color=d<.5?'var(--ink)':'var(--mu)'}
     const n=Math.max(0,Math.min(its.length-1,Math.round(c)));if(n!==cur&&!lock){cur=n;onC(n)}};
