@@ -35,7 +35,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
 .lab{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
 .dim2{opacity:.8}.gh{opacity:.22}
-.app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 20px env(safe-area-inset-bottom)}
+.app{height:min(100dvh,var(--vh,100dvh));max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 20px env(safe-area-inset-bottom)}
 
 /* header */
 .hd{display:flex;align-items:stretch;gap:8px;height:92px;flex:none;padding:8px 0}
@@ -69,6 +69,7 @@ html.c3{--ent:60px;--kh:48px}html.c3 .hd{height:78px}html.c3 .tabs{height:66px}h
 .ks button:active,.pri:active,.tab:active{transform:scale(.97)}
 
 /* base */
+html.gap .app{padding-bottom:0}
 .base{flex:none;display:flex;flex-direction:row;gap:8px;padding-top:8px!important}.base .pri{flex:1}
 .slot{display:flex}.slot:empty{display:none}.slot .sec{height:var(--kh);background:var(--key);color:var(--ink)}
 .sec{height:44px;padding:0 20px;font-size:17px;font-weight:600;color:var(--mu);border-radius:var(--r)}
@@ -497,12 +498,15 @@ document.addEventListener('click',e=>{
 document.addEventListener('touchstart',()=>{},{passive:true});
 document.addEventListener('keydown',e=>{if($('mu').classList.contains('on')){if(e.key==='Escape')menu(false);return}if(S.ph==='go')return;
   if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='.'||e.key===',')key('.');else if(e.key==='Backspace')key('del');else if(e.key==='-')key('±');else if(e.key==='Enter')commit()});
-addEventListener('resize',()=>{fit();squeeze()});
+/* No iPhone, com o app na tela inicial, 100dvh pode ser maior que a área visível e cortar o botão de baixo: vale a menor medida. */
+let VH=0;function vhs(){const d=document.documentElement,v=visualViewport,h=Math.floor(Math.min(innerHeight,d.clientHeight||1e9,v?v.height*v.scale+1:1e9));if(!h||h===VH)return false;VH=h;d.style.setProperty('--vh',h+'px');d.classList.toggle('gap',(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&innerHeight>innerWidth&&screen.height-h>=34&&screen.height-h<100);return true}
+const relay=()=>{if(vhs())render()};
+['resize','orientationchange','pageshow'].forEach(e=>addEventListener(e,relay));if(window.visualViewport)visualViewport.addEventListener('resize',relay);[300,1200].forEach(t=>setTimeout(relay,t));
 let WL=null;const wake=async()=>{try{if('wakeLock' in navigator)WL=await navigator.wakeLock.request('screen')}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});wake();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 try{if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-render();
+vhs();render();
 }
 </script>
 </body>
